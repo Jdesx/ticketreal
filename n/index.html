@@ -20,6 +20,11 @@
   .btn { display: block; text-align: center; text-decoration: none; font-weight: 600; border-radius: 12px; padding: 14px; }
   .btn.primary { background: #fff; color: var(--ground); }
   .btn.secondary { background: var(--raised); color: var(--text); border: 1px solid var(--line); }
+  .night img.card.ticket { aspect-ratio: auto; object-fit: contain; background: none; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--raised); }
+  .photos img:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+  .photos img:first-child:nth-last-child(3) { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
   .gone { color: var(--muted); }
 </style>
 </head>
@@ -54,12 +59,14 @@ function gone() {
 
 function show(d) {
   const c = d.card, img = d.image ? `${SERVER}/storage/v1/object/public/shares/${d.image}` : null;
+  // Share this night (Dec 4): the ticket plus the night's photos.
+  const photos = Array.isArray(c.photos) ? c.photos.filter((p) => /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{16,40}-[0-9]{1,2}\.jpg$/.test(p)).slice(0, 8) : [];
   const day = c.day ? new Date(c.day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
   const score = c.score ? `${esc(c.score.home)} ${c.score.homeScore} – ${c.score.awayScore} ${esc(c.score.away)}` : "";
   document.title = `${c.title} · Seenit`;
   el.innerHTML = `
     <div class="mark">Seenit</div>
-    ${img ? `<img class="card" src="${img}" alt="${esc(c.title)} card">` : ""}
+    ${img ? `<img class="card${photos.length ? " ticket" : ""}" src="${img}" alt="${esc(c.title)} ${photos.length ? "ticket" : "card"}">` : ""}
     <div class="facts">
       <b>${esc(c.title)}</b>
       ${score ? `<span>${score}</span>` : ""}
@@ -68,6 +75,7 @@ function show(d) {
       ${c.who ? `<span class="who">${esc(c.who)}'s night${c.crew && c.crew.length ? `, with ${esc(c.crew.slice(0, 4).join(", "))}` : ""}</span>` : ""}
     </div>
     ${c.caption ? `<p>${esc(c.caption)}</p>` : ""}
+    ${photos.length ? `<div class="photos">${photos.map((p, i) => `<img src="${SERVER}/storage/v1/object/public/shares/${p}" alt="Photo ${i + 1} from the night" loading="lazy">`).join("")}</div>` : ""}
     ${c.setlist && c.setlist.length ? `<div><h2>The setlist</h2><ol class="setlist">${c.setlist.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>` : ""}
     <div class="actions">
       <a class="btn primary" href="ticketreal://night/${esc(d.night)}">Open in Seenit</a>
